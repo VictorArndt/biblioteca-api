@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Aluno {
+  id          Int          @id @default(autoincrement())
+  nome        String       @db.VarChar(100)
+  email       String       @unique @db.VarChar(150)
+  criadoEm    DateTime     @default(now()) @map("criado_em")
+  emprestimos Emprestimo[]
+
+  @@map("alunos")
+}
+
+model Livro {
+  id          Int          @id @default(autoincrement())
+  titulo      String       @db.VarChar(150)
+  autor       String       @db.VarChar(100)
+  disponivel  Boolean      @default(true)
+  emprestimos Emprestimo[]
+
+  @@map("livros")
+}
+
+model Emprestimo {
+  id             Int       @id @default(autoincrement())
+  alunoId        Int       @map("aluno_id")
+  livroId        Int       @map("livro_id")
+  dataEmprestimo DateTime  @default(now()) @map("data_emprestimo")
+  dataDevolucao  DateTime? @map("data_devolucao")
+
+  aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Restrict)
+  livro Livro @relation(fields: [livroId], references: [id], onDelete: Restrict)
+
+  @@index([alunoId])
+  @@index([livroId])
+  @@map("emprestimos")
+}
