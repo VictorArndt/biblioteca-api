@@ -31,13 +31,42 @@ model Emprestimo {
   id             Int       @id @default(autoincrement())
   alunoId        Int       @map("aluno_id")
   livroId        Int       @map("livro_id")
+  usuarioId      Int?      @map("usuario_id")
   dataEmprestimo DateTime  @default(now()) @map("data_emprestimo")
   dataDevolucao  DateTime? @map("data_devolucao")
 
   aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Restrict)
   livro Livro @relation(fields: [livroId], references: [id], onDelete: Restrict)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
   @@index([alunoId])
   @@index([livroId])
+  @@index([usuarioId])
   @@map("emprestimos")
+}
+
+model Usuario {
+  id                Int          @id @default(autoincrement())
+  nome              String       @db.VarChar(100)
+  email             String       @unique @db.VarChar(150)
+  senha             String       @db.VarChar(255)
+  codigoRecuperacao String?      @db.VarChar(255)
+  validadeCodigo    DateTime?
+  ultimoLogin       DateTime?
+  emprestimos       Emprestimo[]
+  logs              Log[]
+
+  @@map("usuarios")
+}
+
+model Log {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  acao      String   @db.VarChar(150)
+  dataHora  DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId])
+  @@map("logs")
 }

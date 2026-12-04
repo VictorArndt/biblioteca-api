@@ -74,3 +74,28 @@ Atenciosamente,
 Biblioteca`
   });
 }
+
+export async function enviarEmailRecuperacao(
+  nome: string,
+  email: string,
+  codigo: string
+) {
+  return transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Recuperação de senha - Biblioteca",
+    text: `Olá, ${nome}!
+
+Você solicitou a recuperação da sua senha.
+
+Seu código de recuperação é: ${codigo}
+
+O código é válido por 10 minutos.
+
+Caso você não tenha solicitado a recuperação,
+ignore este e-mail.
+
+Atenciosamente,
+Biblioteca`
+  });
+}

@@ -1,7 +1,7 @@
-
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../lib/prisma.js";
+import { verificarToken } from "../middlewares/auth.js";
 import {
   enviarEmailEmprestimo,
   enviarEmailHistoricoEmprestimos
@@ -35,7 +35,7 @@ router.post("/enviar-historico", async (req, res) => {
 
   const validacao = schema.safeParse(req.body);
 
-  if (!validacao.success) {
+  if (validacao.success === false) {
     return res.status(400).json({
       erro: "Dados inválidos",
       detalhes: validacao.error.flatten()
@@ -48,7 +48,7 @@ router.post("/enviar-historico", async (req, res) => {
     }
   });
 
-  if (!aluno) {
+  if (aluno === null) {
     return res.status(404).json({
       erro: "Aluno não encontrado"
     });
@@ -82,6 +82,7 @@ router.post("/enviar-historico", async (req, res) => {
       email: aluno.email,
       quantidadeEmprestimos: emprestimos.length
     });
+
   } catch (erro) {
     console.error("Erro ao enviar histórico por e-mail:", erro);
 
@@ -91,10 +92,10 @@ router.post("/enviar-historico", async (req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", verificarToken, async (req, res) => {
   const validacao = emprestimoSchema.safeParse(req.body);
 
-  if (!validacao.success) {
+  if (validacao.success === false) {
     return res.status(400).json({
       erro: "Dados inválidos",
       detalhes: validacao.error.flatten()
@@ -103,12 +104,14 @@ router.post("/", async (req, res) => {
 
   const { alunoId, livroId } = validacao.data;
 
+  const usuarioId = res.locals.usuarioId;
+
   const resultado = await prisma.$transaction(async (tx) => {
     const aluno = await tx.aluno.findUnique({
       where: { id: alunoId }
     });
 
-    if (!aluno) {
+    if (aluno === null) {
       return {
         status: 404,
         erro: "Aluno não encontrado"
@@ -119,14 +122,14 @@ router.post("/", async (req, res) => {
       where: { id: livroId }
     });
 
-    if (!livro) {
+    if (livro === null) {
       return {
         status: 404,
         erro: "Livro não encontrado"
       };
     }
 
-    if (!livro.disponivel) {
+    if (livro.disponivel === false) {
       return {
         status: 409,
         erro: "Este livro não está disponível para empréstimo"
@@ -153,11 +156,19 @@ router.post("/", async (req, res) => {
     const emprestimo = await tx.emprestimo.create({
       data: {
         alunoId,
-        livroId
+        livroId,
+        usuarioId
       },
       include: {
         aluno: true,
         livro: true
+      }
+    });
+
+    await tx.log.create({
+      data: {
+        usuarioId,
+        acao: "Cadastro de empréstimo"
       }
     });
 
@@ -187,7 +198,7 @@ router.post("/", async (req, res) => {
 router.patch("/:id/devolucao", async (req, res) => {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (Number.isInteger(id) === false || id <= 0) {
     return res.status(400).json({
       erro: "ID do empréstimo inválido"
     });
@@ -198,7 +209,7 @@ router.patch("/:id/devolucao", async (req, res) => {
       where: { id }
     });
 
-    if (!emprestimo) {
+    if (emprestimo === null) {
       return {
         status: 404,
         erro: "Empréstimo não encontrado"
@@ -246,7 +257,7 @@ router.patch("/:id/devolucao", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (Number.isInteger(id) === false || id <= 0) {
     return res.status(400).json({
       erro: "ID do empréstimo inválido"
     });
@@ -257,7 +268,7 @@ router.delete("/:id", async (req, res) => {
       where: { id }
     });
 
-    if (!emprestimo) {
+    if (emprestimo === null) {
       return {
         status: 404,
         erro: "Empréstimo não encontrado"
